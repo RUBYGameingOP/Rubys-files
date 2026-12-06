@@ -1,1 +1,93 @@
-javascript:(function(){if(document.getElementById('rm-ui'))return;const B='RUBY MODS';const css=document.createElement('style');css.textContent='#rm-ui{position:fixed;top:0;left:0;right:0;z-index:2147483647;background:linear-gradient(90deg,#1a0a14,#2d0f1f);color:#ff4d6d;font:600 13px/1.3 system-ui,sans-serif;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #ff4d6d;gap:12px;pointer-events:none;box-shadow:0 4px 24px rgba(255,77,109,.25)}#rm-ui .left{display:flex;align-items:center;gap:8px}#rm-ui .brand{font-weight:800;letter-spacing:1.5px;color:#ff4d6d;text-shadow:0 0 14px rgba(255,77,109,.55)}#rm-ui .status{color:#f9a8c4;font-size:12px;text-align:right;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#rm-ui .dot{width:9px;height:9px;border-radius:50%;background:#ff4d6d;box-shadow:0 0 12px #ff4d6d;animation:rmpulse 1.2s infinite}@keyframes rmpulse{0%,100%{opacity:1}50%{opacity:.3}}#rm-ui .badge{background:rgba(255,77,109,.15);color:#ff4d6d;padding:2px 8px;border-radius:20px;font-size:11px;border:1px solid rgba(255,77,109,.4)}#rm-modal{position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(10,0,8,.88);z-index:2147483646;display:flex;justify-content:center;align-items:center;font-family:system-ui,sans-serif}#rm-card{background:linear-gradient(160deg,#1a0a14,#2a1020);border:1px solid #ff4d6d55;border-radius:18px;padding:28px 22px;width:90%;max-width:340px;box-shadow:0 20px 50px rgba(0,0,0,.7);text-align:center}#rm-card h1{margin:0 0 6px;font-size:20px;font-weight:800;color:#ff4d6d;letter-spacing:2px;text-shadow:0 0 16px rgba(255,77,109,.4)}#rm-card p{margin:0 0 22px;font-size:12px;color:#f9a8c4;letter-spacing:.5px}#rm-card button{width:100%;border:none;border-radius:12px;padding:15px;font-size:15px;font-weight:800;letter-spacing:1px;cursor:pointer;margin-bottom:12px;transition:.15s}#rm-card button:active{transform:scale(.97)}#rm-btn-vp{background:linear-gradient(90deg,#e11d48,#ff4d6d);color:#fff;box-shadow:0 4px 18px rgba(225,29,72,.35)}#rm-btn-ar{background:linear-gradient(90deg,#9f1239,#be123c);color:#fff;box-shadow:0 4px 18px rgba(159,18,57,.35)}';document.head.appendChild(css);const ui=document.createElement('div');ui.id='rm-ui';ui.innerHTML='<div class="left"><div class="dot"></div><div class="brand">'+B+'</div><div class="badge" id="rm-hits">0 hits</div></div><div class="status" id="rm-st">Ready</div>';document.documentElement.appendChild(ui);const st=t=>{const e=document.getElementById('rm-st');if(e)e.textContent=t};const hitsEl=document.getElementById('rm-hits');let hits=0,lastClick=0,ready=false;const clicked=new Set();function clickEl(el,key){if(!ready||!el||Date.now()-lastClick<1200)return false;if(key&&clicked.has(key))return false;try{el.disabled=false;el.removeAttribute('disabled');const a=el.closest('a')||(el.tagName==='A'?el:null);if(a){a.removeAttribute('target');a.target='_self'}el.click();lastClick=Date.now();hits++;if(hitsEl)hitsEl.textContent=hits+' hits';if(key){clicked.add(key);setTimeout(()=>clicked.delete(key),20000)}return true}catch(e){return false}}function clean(){['#abd','.adb','.adblock','#adOverlay','#gcont','#ggd-container','#block-cont-1','#loading-container','#tp-wait1','#tp-time','#overcn','#gads','.overlay','.modal-backdrop','[id^="div-gpt-ad"]','iframe[src*="doubleclick"]','iframe[src*="googlesyndication"]','ins.adsbygoogle'].forEach(s=>{document.querySelectorAll(s).forEach(e=>{try{e.remove()}catch(err){}})})}function vis(el){if(!el)return false;const s=getComputedStyle(el);return s.display!=='none'&&s.visibility!=='hidden'&&el.offsetParent!==null}function shield(){try{const o=window.open;window.open=function(url){if(url&&typeof url==='string'&&url!=='about:blank'&&!url.startsWith('javascript:')){location.href=url}return window};window.alert=function(){};document.querySelectorAll('a[target="_blank"]').forEach(a=>{a.removeAttribute('target');a.target='_self'})}catch(e){}}function runVplink(){st('VpLink engine...');const IDS=['tp-snp2','continueBtn','btn6','btn7','btn1','abd-btn','startCountdownBtn','get-link','getLink','next-btn','cross-snp2','tp-generate'];const WORDS=['continue','verify','get link','download','next','proceed'];const iv=setInterval(()=>{clean();shield();const special=document.querySelectorAll('a[href*="learn_more.php"],a[href*="continue.php"]');for(const a of special){if(vis(a)&&clickEl(a,'special')){st('✅ continue-link');return}}const all=document.querySelectorAll('button,input[type="button"],input[type="submit"],a.btn,.ce-btn');for(const b of all){const t=(b.innerText||b.value||'').trim().toLowerCase();if(WORDS.indexOf(t)!==-1&&vis(b)&&clickEl(b,t)){st('✅ '+t);return}}for(const id of IDS){const b=document.getElementById(id);if(vis(b)&&clickEl(b,id)){st('✅ #'+id);return}}st('Scanning...')},1100);setTimeout(()=>{clearInterval(iv);st(hits?'✅ Done • '+hits:'Stopped')},90000)}function runArolink(){st('Arolink engine...');const IDS=['tp-snp2','btn1','btn6','btn7','continueBtn','continue-btn','startCountdownBtn','cross-snp2'];const WORDS=['continue','verify','get link','next','proceed'];const iv=setInterval(()=>{clean();shield();const all=document.querySelectorAll('button,input[type="button"],input[type="submit"],a,.ce-btn');for(const b of all){const t=(b.innerText||b.value||'').trim().toLowerCase();if(WORDS.indexOf(t)!==-1&&vis(b)&&clickEl(b,t)){st('✅ '+t);return}}for(const id of IDS){const b=document.getElementById(id);if(vis(b)&&clickEl(b,id)){st('✅ #'+id);return}}st('Scanning...')},1100);setTimeout(()=>{clearInterval(iv);st(hits?'✅ Done • '+hits:'Stopped')},90000)}const modal=document.createElement('div');modal.id='rm-modal';modal.innerHTML='<div id="rm-card"><h1>RUBY MODS</h1><p>CHOOSE BYPASS ENGINE</p><button id="rm-btn-vp">VPLINK</button><button id="rm-btn-ar">AROLINK</button></div>';document.documentElement.appendChild(modal);document.getElementById('rm-btn-vp').onclick=()=>{modal.remove();ready=true;st('Running VpLink...');runVplink()};document.getElementById('rm-btn-ar').onclick=()=>{modal.remove();ready=true;st('Running Arolink...');runArolink()}})();
+javascript:(()=>{
+  'use strict';
+  const HOST_ID='ruby-mods-max-ui';
+  const existing=document.getElementById(HOST_ID);
+  if(existing){existing.remove();return;}
+
+  const host=document.createElement('div');
+  host.id=HOST_ID;
+  Object.assign(host.style,{position:'fixed',inset:'0',zIndex:'2147483647',pointerEvents:'none'});
+  (document.documentElement||document.body).appendChild(host);
+  const root=host.attachShadow?host.attachShadow({mode:'open'}):host;
+
+  const style=document.createElement('style');
+  style.textContent=`
+    :host{all:initial;color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    *{box-sizing:border-box}
+    #rm-app{--red:#ff294f;--red2:#b90e35;--muted:#a99ba2;--panel:rgba(18,13,18,.94);color:#fff;pointer-events:none}
+    .rm-backdrop{position:fixed;inset:0;display:grid;place-items:center;padding:18px;background:rgba(3,2,5,.76);backdrop-filter:blur(12px);pointer-events:auto;opacity:0;animation:rmFade .28s ease forwards}
+    .rm-shell{width:min(100%,410px);max-height:min(88dvh,720px);overflow:auto;position:relative;border:1px solid rgba(255,41,79,.42);border-radius:24px;background:linear-gradient(145deg,rgba(31,19,27,.98),rgba(9,9,13,.98) 58%);box-shadow:0 25px 90px rgba(0,0,0,.72),0 0 45px rgba(255,25,70,.14);padding:22px;transform:translateY(18px) scale(.97);animation:rmEnter .42s cubic-bezier(.2,.8,.2,1) forwards;isolation:isolate}
+    .rm-shell:before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:radial-gradient(ellipse at 8% 0%,rgba(255,41,79,.18),transparent 42%),radial-gradient(ellipse at 100% 100%,rgba(185,14,53,.13),transparent 40%)}
+    .rm-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+    .rm-brand{display:flex;align-items:center;gap:11px;min-width:0}
+    .rm-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#ff365b,#8d0929);box-shadow:0 0 24px rgba(255,41,79,.32);font-weight:950;font-size:17px;letter-spacing:-1px}
+    .rm-name{font-weight:900;letter-spacing:1.7px;font-size:15px;white-space:nowrap}.rm-sub{font-size:10px;color:var(--muted);letter-spacing:2px;margin-top:3px}
+    .rm-actions{display:flex;gap:7px}.rm-icon{width:34px;height:34px;border:1px solid #ffffff18;border-radius:11px;background:#ffffff08;color:#eee;display:grid;place-items:center;font-size:17px;cursor:pointer;transition:.2s}
+    .rm-icon:active{transform:scale(.92)}.rm-icon:hover{border-color:#ff294f88;color:#ff8297}
+    .rm-eyebrow{font-size:10px;letter-spacing:2.4px;color:#ff7890;font-weight:800;margin:2px 0 8px}
+    h1{font-size:clamp(23px,6vw,29px);line-height:1.12;margin:0 0 9px;letter-spacing:-.8px;font-weight:900}
+    .rm-desc{font-size:12px;line-height:1.65;color:#b9adb3;margin:0 0 21px}
+    .rm-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+    .rm-engine{position:relative;text-align:left;min-width:0;border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:16px 13px;background:linear-gradient(150deg,rgba(255,255,255,.065),rgba(255,255,255,.018));color:#fff;cursor:pointer;overflow:hidden;transition:transform .22s,border-color .22s,box-shadow .22s,background .22s}
+    .rm-engine:before{content:"";position:absolute;inset:-70% 40% auto -50%;height:130px;background:rgba(255,41,79,.15);filter:blur(28px);opacity:0;transition:opacity .25s}
+    .rm-engine:hover{transform:translateY(-3px);border-color:#ff4969aa;box-shadow:0 12px 28px #0007,0 0 22px #ff294f18}.rm-engine:hover:before{opacity:1}.rm-engine:active{transform:scale(.975)}
+    .rm-engine-icon{width:39px;height:39px;display:grid;place-items:center;border-radius:13px;background:rgba(255,41,79,.13);border:1px solid rgba(255,41,79,.28);color:#ff6b85;font-size:19px;margin-bottom:15px}
+    .rm-engine strong{display:block;font-size:13px;letter-spacing:1px;margin-bottom:5px}.rm-engine small{display:block;color:#a99ba2;font-size:10px;line-height:1.45}
+    .rm-engine .arrow{position:absolute;right:12px;bottom:13px;color:#ff6b85;font-size:15px}
+    .rm-status{display:flex;align-items:center;gap:10px;margin-top:16px;padding:12px 13px;border-radius:14px;border:1px solid #ffffff12;background:rgba(0,0,0,.24)}
+    .rm-led{width:8px;height:8px;flex:0 0 auto;border-radius:50%;background:#55d99b;box-shadow:0 0 12px #55d99b;animation:rmPulse 1.8s infinite}
+    .rm-status-copy{min-width:0;flex:1}.rm-status-label{font-size:11px;font-weight:750}.rm-status-text{font-size:10px;color:#a99ba2;margin-top:3px;overflow-wrap:anywhere}
+    .rm-foot{display:flex;justify-content:space-between;gap:10px;margin-top:16px;color:#746a70;font-size:9px;letter-spacing:1px}
+    .rm-notice{display:none;margin-top:13px;padding:12px;border-radius:13px;border:1px solid #ffb44b55;background:#ffb44b0d;color:#f4d4a8;font-size:11px;line-height:1.55}.rm-notice.show{display:block;animation:rmFade .2s ease}
+    .rm-toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,15px);max-width:calc(100vw - 30px);padding:11px 15px;border:1px solid #ff496966;border-radius:12px;background:#170d13;color:#fff;font-size:12px;box-shadow:0 10px 35px #0009;opacity:0;transition:.25s;pointer-events:none;white-space:normal;text-align:center}.rm-toast.show{opacity:1;transform:translate(-50%,0)}
+    .rm-mini{position:fixed;right:14px;top:14px;display:none;align-items:center;gap:9px;padding:10px 14px;border:1px solid #ff4969a6;border-radius:15px;background:rgba(17,10,15,.94);color:#fff;box-shadow:0 8px 30px #0009,0 0 20px #ff294f22;pointer-events:auto;cursor:pointer;backdrop-filter:blur(12px)}.rm-mini.show{display:flex;animation:rmEnter .25s ease}.rm-mini-dot{width:8px;height:8px;background:#ff365b;border-radius:50%;box-shadow:0 0 10px #ff365b}.rm-mini b{font-size:11px;letter-spacing:1.2px}
+    @keyframes rmFade{to{opacity:1}}@keyframes rmEnter{to{opacity:1;transform:translateY(0) scale(1)}}@keyframes rmPulse{50%{opacity:.4;box-shadow:0 0 3px #55d99b}}
+    @media(max-width:360px){.rm-shell{padding:17px;border-radius:20px}.rm-engine{padding:13px 10px}.rm-engine small{font-size:9px}.rm-mark{width:38px;height:38px}}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+  `;
+  root.appendChild(style);
+
+  const app=document.createElement('div');app.id='rm-app';
+  app.innerHTML=`
+    <section class="rm-backdrop" id="rm-backdrop" role="dialog" aria-modal="true" aria-labelledby="rm-title">
+      <div class="rm-shell">
+        <header class="rm-top">
+          <div class="rm-brand"><div class="rm-mark">R</div><div><div class="rm-name">RUBY MODS</div><div class="rm-sub">CONTROL INTERFACE</div></div></div>
+          <div class="rm-actions"><button class="rm-icon" id="rm-min" aria-label="Minimize" title="Minimize">−</button><button class="rm-icon" id="rm-close" aria-label="Close" title="Close">×</button></div>
+        </header>
+        <div class="rm-eyebrow">SYSTEM INTERFACE / 01</div>
+        <h1 id="rm-title">Choose your<br>workspace.</h1>
+        <p class="rm-desc">Select an interface to view its status. Website verification and access steps remain under your control.</p>
+        <div class="rm-grid">
+          <button class="rm-engine" id="rm-vp"><span class="rm-engine-icon">↗</span><strong>VPLINK</strong><small>VpLink interface<br>Manual workflow</small><span class="arrow">→</span></button>
+          <button class="rm-engine" id="rm-ar"><span class="rm-engine-icon">⌁</span><strong>AROLINK</strong><small>AroLink interface<br>Manual workflow</small><span class="arrow">→</span></button>
+        </div>
+        <div class="rm-status"><span class="rm-led" id="rm-led"></span><div class="rm-status-copy"><div class="rm-status-label" id="rm-status-label">SYSTEM READY</div><div class="rm-status-text" id="rm-status-text">Interface loaded successfully</div></div></div>
+        <div class="rm-notice" id="rm-notice" role="status">Automation is not active. Complete any website prompts yourself; this interface does not remove ads, skip verification, or change website controls.</div>
+        <footer class="rm-foot"><span>RUBY MODS</span><span>UI EDITION • 2.0</span></footer>
+      </div>
+    </section>
+    <button class="rm-mini" id="rm-restore" aria-label="Restore RUBY MODS"><span class="rm-mini-dot"></span><b>RUBY MODS</b><span>＋</span></button>
+    <div class="rm-toast" id="rm-toast" role="status" aria-live="polite"></div>
+  `;
+  root.appendChild(app);
+
+  const $=id=>root.getElementById(id);
+  const backdrop=$('rm-backdrop'),mini=$('rm-restore'),notice=$('rm-notice');
+  let toastTimer;
+  function toast(message){const el=$('rm-toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600)}
+  function setStatus(label,message,active=true){$('rm-status-label').textContent=label;$('rm-status-text').textContent=message;$('rm-led').style.background=active?'#55d99b':'#ffb44b';$('rm-led').style.boxShadow=active?'0 0 12px #55d99b':'0 0 12px #ffb44b'}
+  function minimize(){backdrop.style.display='none';mini.classList.add('show')}
+  function restore(){backdrop.style.display='grid';mini.classList.remove('show')}
+  function close(){host.remove();document.removeEventListener('keydown',onKey)}
+  function choose(name){setStatus(name+' SELECTED','Manual workflow selected. No page automation is running.',false);notice.classList.add('show');toast(name+' interface selected')}
+  function onKey(e){if(e.key==='Escape')close()}
+  $('rm-vp').addEventListener('click',()=>choose('VPLINK'));
+  $('rm-ar').addEventListener('click',()=>choose('AROLINK'));
+  $('rm-min').addEventListener('click',minimize);
+  $('rm-close').addEventListener('click',close);
+  mini.addEventListener('click',restore);
+  backdrop.addEventListener('click',e=>{if(e.target===backdrop)minimize()});
+  document.addEventListener('keydown',onKey);
+})();
+
