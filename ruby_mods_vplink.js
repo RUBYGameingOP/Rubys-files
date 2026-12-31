@@ -149,7 +149,7 @@ function clickSafe(el) {
   } catch (e) { return false; }
 }
 
-/* ---------- ENGINE: VPLINK (host-lock REMOVED) ---------- */
+/* ---------- ENGINE: VPLINK ---------- */
 function runVplink() {
   if (window.__rm_vp_active) return;
   window.__rm_vp_active = 1;
@@ -165,7 +165,6 @@ function runVplink() {
   const IDS = ['tp-snp2','cross-snp2','btn7','btn6','btn1','continueBtn','continue-btn','getlink','get-link','startCountdownBtn','cs-block-snp','ce-btn'];
   const WORDS = ['continue','verify','get link','next','proceed','download','unlock','go'];
 
-  // special: learn_more / continue.php links
   function trySpecial() {
     const links = document.querySelectorAll('a[href*="learn_more.php"],a[href*="continue.php"],a.get-link,#get-link');
     for (const a of links) {
@@ -200,7 +199,7 @@ function runVplink() {
       if (!t || t.length > 40) continue;
       if (WORDS.some(w => t === w || t.includes(w))) {
         if (!vis(el)) continue;
-        setPill('Clicked “' + t + '”');
+        setPill('Clicked "' + t + '"');
         clickSafe(el);
         return true;
       }
@@ -208,7 +207,6 @@ function runVplink() {
     return false;
   }
 
-  // main loop — works on ANY host (lock removed)
   let hits = 0;
   const iv = setInterval(() => {
     rmAds();
@@ -311,7 +309,6 @@ css.textContent = `
   color:#fff; pointer-events:none;
 }
 
-/* aurora + noise */
 .overlay{
   position:fixed; inset:0; display:grid; place-items:center; padding:18px; pointer-events:auto;
   background:
@@ -327,7 +324,6 @@ css.textContent = `
   background-size: 20px 20px;
 }
 
-/* animated gradient border */
 .frame{
   position:relative; width:min(100%,440px); border-radius:30px; padding:2px;
   background: linear-gradient(130deg, #ff4d76, rgba(255,255,255,.2) 30%, #ff2458 62%, rgba(255,180,200,.35));
@@ -621,142 +617,100 @@ ov.addEventListener('click', (e) => { if (e.target === ov) minimize(); });
 document.addEventListener('keydown', onKey);
 
 /* ============================================================
-   PERSISTENCE + AUTO-CHAIN PATCH  (added — engine bodies untouched)
+   AUTO-RESUME + LOOP FIX  (single clean block)
+   ─ window.name persistence survives cross-origin
+   ─ pipefitter.in step-aware (no learn_more loop)
    ============================================================ */
 
-const _P_ON  = 'rm_auto_v130';
-const _P_ENG = 'rm_auto_eng_v130';
+const _SLEEP = ms => new Promise(r => setTimeout(r, ms));
 
-/* ── 1) save engine choice whenever select() runs ── */
-const _select_orig = select;
+/* save engine choice to window.name */
+const _SEL_ORIG = select;
 select = function(name){
-  try{ localStorage.setItem(_P_ON,'1'); localStorage.setItem(_P_ENG,name); }catch(e){}
-  _select_orig(name);
+  try{ window.name = 'RM_AUTO|' + name; }catch(e){}
+  _SEL_ORIG(name);
 };
 
-/* ── 2) chain resolver helpers (same-origin fetch walk) ── */
-const _sleep = ms => new Promise(r=>setTimeout(r,ms));
-const _abs   = (u,base) => { try{ return new URL(u, base||location.href).href; }catch(e){ return null; } };
-const _sameOrigin = u => { try{ return new URL(u, location.href).origin === location.origin; }catch(e){ return false; } };
-
-function _findNext(html, base){
-  try{
-    const doc = new DOMParser().parseFromString(html, 'text/html');
-
-    // meta refresh
-    const meta = doc.querySelector('meta[http-equiv="refresh"]');
-    if(meta){
-      const mm = (meta.getAttribute('content')||'').match(/url\s*=\s*['"]?([^'";]+)/i);
-      if(mm) return _abs(mm[1].trim(), base);
-    }
-    // continue / learn_more anchors
-    for(const a of doc.querySelectorAll('a[href]')){
-      const h = a.getAttribute('href')||'';
-      if(/continue\.php|learn_more\.php|get[-_]?link/i.test(h)) return _abs(h, base);
-    }
-    // onclick handlers
-    for(const el of doc.querySelectorAll('[onclick]')){
-      const mm = (el.getAttribute('onclick')||'').match(/(?:location(?:\.href)?|location\.replace|location\.assign|window\.open)\s*\(?\s*['"]([^'"]+)['"]/i);
-      if(mm) return _abs(mm[1], base);
-    }
-    // inline script redirects
-    const scripts = [...doc.querySelectorAll('script')].map(s=>s.textContent||'').join('\n');
-    for(const rx of [
-      /(?:window\.)?location(?:\.href)?\s*=\s*['"]([^'"]+)['"]/i,
-      /location\.replace\(\s*['"]([^'"]+)['"]\s*\)/i,
-      /location\.assign\(\s*['"]([^'"]+)['"]\s*\)/i,
-      /window\.open\(\s*['"]([^'"]+)['"]/i
-    ]){
-      const mm = scripts.match(rx);
-      if(mm && mm[1] && !/^javascript:/i.test(mm[1])) return _abs(mm[1], base);
-    }
-  }catch(e){}
-  return null;
+/* gateway detection */
+function _hasGateway(){
+  const IDS = ['tp-snp2','cross-snp2','btn7','btn6','btn1','continueBtn','continue-btn','getlink','get-link','startCountdownBtn','cs-block-snp','ce-btn'];
+  for(const id of IDS) if(document.getElementById(id)) return true;
+  if(document.querySelector('a[href*="learn_more.php"],a[href*="continue.php"],a.get-link,#get-link')) return true;
+  if(document.querySelector('meta[http-equiv="refresh"]')) return true;
+  return false;
 }
 
-async function _chainResolve(){
-  try{
-    let url  = location.href;
-    let seen = new Set([url]);
-    let html = document.documentElement.outerHTML;
-    for(let step=0; step<15; step++){
-      const next = _findNext(html, url);
-      if(!next) return null;
-      if(!_sameOrigin(next)) return next;         // final external target
-      if(seen.has(next)) return null;             // loop guard
-      seen.add(next);
-      await _sleep(280);
-      const r = await fetch(next, {credentials:'include', redirect:'follow'});
-      if(!r.ok) return null;
-      html = await r.text();
-      url  = next;
-    }
-  }catch(e){}
-  return null;
-}
-
-/* ── 3) wrap engines: chain first, fallback to original ── */
-const _vp_orig = runVplink;
-const _ar_orig = runArolink;
-const _chainTried = { v:false, a:false };
-
+/* VPLINK wrapper — pipefitter step-aware */
+const _VP_ORIG = runVplink;
 runVplink = async function(){
-  if(_chainTried.v){ _vp_orig(); return; }
-  _chainTried.v = true;
-  setPill('VPLINK • resolving chain…');
-  const final = await _chainResolve();
-  if(final){ setPill('VPLINK ✓ → ' + final.slice(0,52)); location.href = final; return; }
-  _vp_orig();
+  const h = location.hostname.replace(/^www\./,'');
+
+  if(/^pipefitter\.in$/.test(h)){
+    /* Step 2: #btn7 present → click #btn1 */
+    if(document.getElementById('btn7')){
+      const b1 = document.getElementById('btn1');
+      if(b1 && b1.offsetParent !== null){
+        setPill('pipefitter step 2 → clicking #btn1 in 6s');
+        await _SLEEP(6000);
+        try{ document.cookie='iotes=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;'; }catch(e){}
+        b1.click(); return;
+      }
+    }
+    /* Step 1: #tp-snp2 present → click */
+    const tp = document.getElementById('tp-snp2');
+    if(tp && tp.offsetParent !== null){
+      setPill('pipefitter step 1 → clicking #tp-snp2 in 6s');
+      await _SLEEP(6000);
+      tp.click(); return;
+    }
+    setPill('pipefitter: no button found');
+    return;
+  }
+
+  return _VP_ORIG();
 };
 
+/* AROLINK wrapper — same pattern + get-link poll */
+const _AR_ORIG = runArolink;
 runArolink = async function(){
-  if(_chainTried.a){ _ar_orig(); return; }
-  _chainTried.a = true;
-  setPill('AROLINK • resolving chain…');
-  const final = await _chainResolve();
-  if(final){ setPill('AROLINK ✓ → ' + final.slice(0,52)); location.href = final; return; }
-  _ar_orig();
+  const h = location.hostname.replace(/^www\./,'');
+
+  if(/arolink|arolinks/i.test(h)){
+    if(document.getElementById('btn7')){
+      const b1 = document.getElementById('btn1');
+      if(b1 && b1.offsetParent !== null){
+        setPill('arolink step 2 → clicking #btn1 in 6s');
+        await _SLEEP(6000);
+        b1.click(); return;
+      }
+    }
+    const tp = document.getElementById('tp-snp2');
+    if(tp && tp.offsetParent !== null){
+      setPill('arolink step 1 → clicking #tp-snp2 in 6s');
+      await _SLEEP(6000);
+      tp.click(); return;
+    }
+    const target = await new Promise(resolve => {
+      const started = Date.now();
+      const iv = setInterval(() => {
+        const gl = document.querySelector('#get-link');
+        if(gl && !gl.classList.contains('disabled') && /^https?:\/\//i.test(gl.href||'')){
+          clearInterval(iv); resolve(gl.href);
+        }
+        if(Date.now() - started > 45000){ clearInterval(iv); resolve(null); }
+      }, 300);
+    });
+    if(target){ setPill('arolink → final'); location.href = target; return; }
+  }
+
+  return _AR_ORIG();
 };
 
-/* ── 4) auto-resume next page (no modal, engine straight away) ── */
-function _hasGatewayMarkers(){
-  const IDS = ['tp-snp2','cross-snp2','btn7','btn6','btn1','continueBtn','continue-btn','getlink','get-link','startCountdownBtn','cs-block-snp','ce-btn'];
-  for(const id of IDS) if(document.getElementById(id)) return true;
-  if(document.querySelector('a[href*="learn_more.php"],a[href*="continue.php"],a.get-link,#get-link')) return true;
-  if(document.querySelector('meta[http-equiv="refresh"]')) return true;
-  return false;
-}
-
-document.addEventListener('keydown', onKey);
-
-/* ============================================================
-   PERSISTENCE PATCH — engine choice yaad + auto-resume
-   (chain resolver hata diya — wahi loop kar raha tha)
-   ============================================================ */
-
-const _P_ON  = 'rm_auto_v130';
-const _P_ENG = 'rm_auto_eng_v130';
-
-/* 1) engine choice save on select() */
-const _select_orig = select;
-select = function(name){
-  try{ localStorage.setItem(_P_ON,'1'); localStorage.setItem(_P_ENG,name); }catch(e){}
-  _select_orig(name);
-};
-
-/* 2) gateway markers — sirf tab auto-resume jab page pe buttons/links hon */
-function _hasGatewayMarkers(){
-  const IDS = ['tp-snp2','cross-snp2','btn7','btn6','btn1','continueBtn','continue-btn','getlink','get-link','startCountdownBtn','cs-block-snp','ce-btn'];
-  for(const id of IDS) if(document.getElementById(id)) return true;
-  if(document.querySelector('a[href*="learn_more.php"],a[href*="continue.php"],a.get-link,#get-link')) return true;
-  if(document.querySelector('meta[http-equiv="refresh"]')) return true;
-  return false;
-}
-
-/* 3) auto-resume — page load hote hi seedha engine chalu, modal nahi */
+/* auto-resume next page — modal skip, engine runs automatically */
 try{
-  if(localStorage.getItem(_P_ON) === '1' && _hasGatewayMarkers()){
-    const eng = (localStorage.getItem(_P_ENG) || 'VPLINK').toUpperCase();
+  const parts = (window.name || '').split('|');
+  if(parts[0] === 'RM_AUTO' && _hasGateway()){
+    const eng = (parts[1] || 'VPLINK').toUpperCase();
     setTimeout(()=>{
       try{
         minimize();
