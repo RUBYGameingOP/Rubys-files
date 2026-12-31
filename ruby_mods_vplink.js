@@ -640,37 +640,76 @@ function _hasGateway(){
   return false;
 }
 
-/* VPLINK wrapper — pipefitter step-aware */
+/* helper: ad-wait page handler — X close + scroll + CONTINUE click */
+async function _handleContinuePage(tag){
+  // 1) close X popup if any
+  const xBtn = [...document.querySelectorAll('a,button,div,span')].find(el => {
+    const t = (el.innerText||'').trim();
+    return (t === 'X' || t === '×') && el.offsetParent !== null && t.length <= 2;
+  });
+  if(xBtn){
+    setPill(tag + ': closing ad popup');
+    try{ xBtn.click(); }catch(e){}
+    await _SLEEP(700);
+  }
+
+  // 2) scroll down to reveal
+  try{ window.scrollTo(0, document.body.scrollHeight); }catch(e){}
+  await _SLEEP(700);
+
+  // 3) find CONTINUE by id / class / text
+  const contById = document.querySelector('#continue, .continue, [id*="continue" i], [class*="continue" i]');
+  const contByText = [...document.querySelectorAll('a,button,span,h1,h2,h3,h4,div')].find(el => {
+    const t = (el.innerText||'').trim().toUpperCase();
+    return t === 'CONTINUE' && el.offsetParent !== null;
+  });
+  const contTarget = contById || (contByText && (contByText.closest('a,button') || contByText));
+
+  if(contTarget){
+    setPill(tag + ': clicking CONTINUE');
+    try{ contTarget.click(); }catch(e){}
+    return true;
+  }
+  return false;
+}
+
+/* VPLINK wrapper — pipefitter 3-step aware */
 const _VP_ORIG = runVplink;
 runVplink = async function(){
   const h = location.hostname.replace(/^www\./,'');
 
   if(/^pipefitter\.in$/.test(h)){
-    /* Step 2: #btn7 present → click #btn1 */
+    /* Step 2: #btn7 + #btn1 → 6s wait */
     if(document.getElementById('btn7')){
       const b1 = document.getElementById('btn1');
       if(b1 && b1.offsetParent !== null){
-        setPill('pipefitter step 2 → clicking #btn1 in 6s');
+        setPill('pipefitter step 2 → #btn1 in 6s');
         await _SLEEP(6000);
         try{ document.cookie='iotes=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;'; }catch(e){}
         b1.click(); return;
       }
     }
-    /* Step 1: #tp-snp2 present → click */
+
+    /* Step 1: #tp-snp2 → 6s wait */
     const tp = document.getElementById('tp-snp2');
     if(tp && tp.offsetParent !== null){
-      setPill('pipefitter step 1 → clicking #tp-snp2 in 6s');
+      setPill('pipefitter step 1 → #tp-snp2 in 6s');
       await _SLEEP(6000);
       tp.click(); return;
     }
-    setPill('pipefitter: no button found');
-    return;
+
+    /* Step 3: ad-wait page with "Scroll down & Click CONTINUE" */
+    if(await _handleContinuePage('pipefitter')) return;
+
+    /* Final fallback — original engine */
+    setPill('pipefitter: trying original engine');
+    return _VP_ORIG();
   }
 
   return _VP_ORIG();
 };
 
-/* AROLINK wrapper — same pattern + get-link poll */
+/* AROLINK wrapper — same 3-step pattern */
 const _AR_ORIG = runArolink;
 runArolink = async function(){
   const h = location.hostname.replace(/^www\./,'');
@@ -679,17 +718,20 @@ runArolink = async function(){
     if(document.getElementById('btn7')){
       const b1 = document.getElementById('btn1');
       if(b1 && b1.offsetParent !== null){
-        setPill('arolink step 2 → clicking #btn1 in 6s');
+        setPill('arolink step 2 → #btn1 in 6s');
         await _SLEEP(6000);
         b1.click(); return;
       }
     }
     const tp = document.getElementById('tp-snp2');
     if(tp && tp.offsetParent !== null){
-      setPill('arolink step 1 → clicking #tp-snp2 in 6s');
+      setPill('arolink step 1 → #tp-snp2 in 6s');
       await _SLEEP(6000);
       tp.click(); return;
     }
+    if(await _handleContinuePage('arolink')) return;
+
+    /* Final: #get-link poll */
     const target = await new Promise(resolve => {
       const started = Date.now();
       const iv = setInterval(() => {
@@ -706,7 +748,7 @@ runArolink = async function(){
   return _AR_ORIG();
 };
 
-/* auto-resume next page — modal skip, engine runs automatically */
+/* auto-resume next page */
 try{
   const parts = (window.name || '').split('|');
   if(parts[0] === 'RM_AUTO' && _hasGateway()){
