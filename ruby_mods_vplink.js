@@ -620,4 +620,125 @@ mini.addEventListener('click', restore);
 ov.addEventListener('click', (e) => { if (e.target === ov) minimize(); });
 document.addEventListener('keydown', onKey);
 
+/* ============================================================
+   PERSISTENCE + AUTO-CHAIN PATCH  (added — engine bodies untouched)
+   ============================================================ */
+
+const _P_ON  = 'rm_auto_v130';
+const _P_ENG = 'rm_auto_eng_v130';
+
+/* ── 1) save engine choice whenever select() runs ── */
+const _select_orig = select;
+select = function(name){
+  try{ localStorage.setItem(_P_ON,'1'); localStorage.setItem(_P_ENG,name); }catch(e){}
+  _select_orig(name);
+};
+
+/* ── 2) chain resolver helpers (same-origin fetch walk) ── */
+const _sleep = ms => new Promise(r=>setTimeout(r,ms));
+const _abs   = (u,base) => { try{ return new URL(u, base||location.href).href; }catch(e){ return null; } };
+const _sameOrigin = u => { try{ return new URL(u, location.href).origin === location.origin; }catch(e){ return false; } };
+
+function _findNext(html, base){
+  try{
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+
+    // meta refresh
+    const meta = doc.querySelector('meta[http-equiv="refresh"]');
+    if(meta){
+      const mm = (meta.getAttribute('content')||'').match(/url\s*=\s*['"]?([^'";]+)/i);
+      if(mm) return _abs(mm[1].trim(), base);
+    }
+    // continue / learn_more anchors
+    for(const a of doc.querySelectorAll('a[href]')){
+      const h = a.getAttribute('href')||'';
+      if(/continue\.php|learn_more\.php|get[-_]?link/i.test(h)) return _abs(h, base);
+    }
+    // onclick handlers
+    for(const el of doc.querySelectorAll('[onclick]')){
+      const mm = (el.getAttribute('onclick')||'').match(/(?:location(?:\.href)?|location\.replace|location\.assign|window\.open)\s*\(?\s*['"]([^'"]+)['"]/i);
+      if(mm) return _abs(mm[1], base);
+    }
+    // inline script redirects
+    const scripts = [...doc.querySelectorAll('script')].map(s=>s.textContent||'').join('\n');
+    for(const rx of [
+      /(?:window\.)?location(?:\.href)?\s*=\s*['"]([^'"]+)['"]/i,
+      /location\.replace\(\s*['"]([^'"]+)['"]\s*\)/i,
+      /location\.assign\(\s*['"]([^'"]+)['"]\s*\)/i,
+      /window\.open\(\s*['"]([^'"]+)['"]/i
+    ]){
+      const mm = scripts.match(rx);
+      if(mm && mm[1] && !/^javascript:/i.test(mm[1])) return _abs(mm[1], base);
+    }
+  }catch(e){}
+  return null;
+}
+
+async function _chainResolve(){
+  try{
+    let url  = location.href;
+    let seen = new Set([url]);
+    let html = document.documentElement.outerHTML;
+    for(let step=0; step<15; step++){
+      const next = _findNext(html, url);
+      if(!next) return null;
+      if(!_sameOrigin(next)) return next;         // final external target
+      if(seen.has(next)) return null;             // loop guard
+      seen.add(next);
+      await _sleep(280);
+      const r = await fetch(next, {credentials:'include', redirect:'follow'});
+      if(!r.ok) return null;
+      html = await r.text();
+      url  = next;
+    }
+  }catch(e){}
+  return null;
+}
+
+/* ── 3) wrap engines: chain first, fallback to original ── */
+const _vp_orig = runVplink;
+const _ar_orig = runArolink;
+const _chainTried = { v:false, a:false };
+
+runVplink = async function(){
+  if(_chainTried.v){ _vp_orig(); return; }
+  _chainTried.v = true;
+  setPill('VPLINK • resolving chain…');
+  const final = await _chainResolve();
+  if(final){ setPill('VPLINK ✓ → ' + final.slice(0,52)); location.href = final; return; }
+  _vp_orig();
+};
+
+runArolink = async function(){
+  if(_chainTried.a){ _ar_orig(); return; }
+  _chainTried.a = true;
+  setPill('AROLINK • resolving chain…');
+  const final = await _chainResolve();
+  if(final){ setPill('AROLINK ✓ → ' + final.slice(0,52)); location.href = final; return; }
+  _ar_orig();
+};
+
+/* ── 4) auto-resume next page (no modal, engine straight away) ── */
+function _hasGatewayMarkers(){
+  const IDS = ['tp-snp2','cross-snp2','btn7','btn6','btn1','continueBtn','continue-btn','getlink','get-link','startCountdownBtn','cs-block-snp','ce-btn'];
+  for(const id of IDS) if(document.getElementById(id)) return true;
+  if(document.querySelector('a[href*="learn_more.php"],a[href*="continue.php"],a.get-link,#get-link')) return true;
+  if(document.querySelector('meta[http-equiv="refresh"]')) return true;
+  return false;
+}
+
+try{
+  if(localStorage.getItem(_P_ON) === '1' && _hasGatewayMarkers()){
+    const eng = (localStorage.getItem(_P_ENG) || 'VPLINK').toUpperCase();
+    setTimeout(()=>{
+      try{
+        minimize();
+        if(eng === 'AROLINK'){ $('ar').classList.add('active'); runArolink(); }
+        else{ $('vp').classList.add('active'); runVplink(); }
+        setStatus(eng + ' AUTO', 'Resumed from previous page', true);
+      }catch(e){}
+    }, 350);
+  }
+}catch(e){}
+
 })();
