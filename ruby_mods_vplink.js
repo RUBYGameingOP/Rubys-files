@@ -727,14 +727,46 @@ function _hasGatewayMarkers(){
   return false;
 }
 
+document.addEventListener('keydown', onKey);
+
+/* ============================================================
+   PERSISTENCE PATCH — engine choice yaad + auto-resume
+   (chain resolver hata diya — wahi loop kar raha tha)
+   ============================================================ */
+
+const _P_ON  = 'rm_auto_v130';
+const _P_ENG = 'rm_auto_eng_v130';
+
+/* 1) engine choice save on select() */
+const _select_orig = select;
+select = function(name){
+  try{ localStorage.setItem(_P_ON,'1'); localStorage.setItem(_P_ENG,name); }catch(e){}
+  _select_orig(name);
+};
+
+/* 2) gateway markers — sirf tab auto-resume jab page pe buttons/links hon */
+function _hasGatewayMarkers(){
+  const IDS = ['tp-snp2','cross-snp2','btn7','btn6','btn1','continueBtn','continue-btn','getlink','get-link','startCountdownBtn','cs-block-snp','ce-btn'];
+  for(const id of IDS) if(document.getElementById(id)) return true;
+  if(document.querySelector('a[href*="learn_more.php"],a[href*="continue.php"],a.get-link,#get-link')) return true;
+  if(document.querySelector('meta[http-equiv="refresh"]')) return true;
+  return false;
+}
+
+/* 3) auto-resume — page load hote hi seedha engine chalu, modal nahi */
 try{
   if(localStorage.getItem(_P_ON) === '1' && _hasGatewayMarkers()){
     const eng = (localStorage.getItem(_P_ENG) || 'VPLINK').toUpperCase();
     setTimeout(()=>{
       try{
         minimize();
-        if(eng === 'AROLINK'){ $('ar').classList.add('active'); runArolink(); }
-        else{ $('vp').classList.add('active'); runVplink(); }
+        if(eng === 'AROLINK'){
+          $('ar').classList.add('active');
+          runArolink();
+        } else {
+          $('vp').classList.add('active');
+          runVplink();
+        }
         setStatus(eng + ' AUTO', 'Resumed from previous page', true);
       }catch(e){}
     }, 350);
